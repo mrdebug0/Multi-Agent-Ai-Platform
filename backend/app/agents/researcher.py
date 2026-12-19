@@ -26,13 +26,21 @@ class ResearcherAgent(BaseAgent):
 
     async def execute_async(self, input_data: AgentInput) -> AgentOutput:
         tools_used: list[str] = []
-        tool_context = ""
+        tool_sections: list[str] = []
+
+        if self.tool_registry and self.tool_registry.get("memory_search"):
+            mem_res = await self.tool_registry.execute("memory_search", query=input_data.task)
+            if mem_res.success and mem_res.output:
+                tools_used.append("memory_search")
+                tool_sections.append(f"Memory / RAG Context:\n{mem_res.output}")
 
         if self.tool_registry and self.tool_registry.get("web_search"):
             search_res = await self.tool_registry.execute("web_search", query=input_data.task)
             if search_res.success and search_res.output:
                 tools_used.append("web_search")
-                tool_context = f"\n\nWeb Search Results:\n{search_res.output}"
+                tool_sections.append(f"Web Search Results:\n{search_res.output}")
+
+        tool_context = ("\n\n" + "\n\n".join(tool_sections)) if tool_sections else ""
 
         prompt = (
             f"Research Task: {input_data.task}\n"
