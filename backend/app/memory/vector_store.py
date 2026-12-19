@@ -80,10 +80,14 @@ class GeminiEmbeddingFunction(EmbeddingFunction[Documents]):
 
         self.client = genai.Client(api_key=api_key)
         self.model = model
+        self._fallback = LocalTokenEmbeddingFunction()
 
     def __call__(self, input: Documents) -> Embeddings:  # noqa: A002
-        response = self.client.models.embed_content(model=self.model, contents=list(input))
-        return [list(item.values) for item in response.embeddings]
+        try:
+            response = self.client.models.embed_content(model=self.model, contents=list(input))
+            return [list(item.values) for item in response.embeddings]
+        except Exception:  # noqa: BLE001
+            return self._fallback(input)
 
     @staticmethod
     def name() -> str:

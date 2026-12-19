@@ -21,6 +21,8 @@ def create_app(
     tool_registry: Optional[ToolRegistry] = None,
 ) -> FastAPI:
     """Build and configure the FastAPI application."""
+    backend_env = Path(__file__).resolve().parents[1] / ".env"
+    load_dotenv(dotenv_path=backend_env)
     load_dotenv()
 
     app = FastAPI(

@@ -46,21 +46,31 @@ async def _execute_workflow_background(
     task_id: str,
     user_task: str,
     provider: Optional[str],
+    api_key: Optional[str],
 ) -> None:
     session_factory: sessionmaker[Session] = app_state.session_factory  # type: ignore[attr-defined]
     memory: VectorMemory = app_state.memory  # type: ignore[attr-defined]
     injected_client: Optional[BaseLLMClient] = getattr(app_state, "llm_client", None)
     injected_tools: Optional[ToolRegistry] = getattr(app_state, "tool_registry", None)
 
-    client = injected_client or create_llm_client(provider=provider)
-    tools = injected_tools or _build_tools(memory)
-    orchestrator = Orchestrator(llm_client=client, tool_registry=tools)
-
     def persist_progress(state: WorkflowState) -> None:
         with session_factory() as db:
             TaskRepository(db).sync_state(state)
 
-    state = await orchestrator.run(user_task, task_id=task_id, on_update=persist_progress)
+    try:
+        client = injected_client or create_llm_client(provider=provider, api_key=api_key)
+        tools = injected_tools or _build_tools(memory)
+        orchestrator = Orchestrator(llm_client=client, tool_registry=tools)
+        state = await orchestrator.run(user_task, task_id=task_id, on_update=persist_progress)
+    except Exception as exc:  # noqa: BLE001
+        failed_state = WorkflowState(
+            task_id=task_id,
+            user_task=user_task,
+            status=TaskStatus.FAILED,
+            error=str(exc),
+        )
+        persist_progress(failed_state)
+        return
 
     if state.status == TaskStatus.COMPLETED and state.final_report.strip():
         await asyncio.to_thread(
@@ -74,12 +84,21 @@ async def _execute_workflow_background(
 @router.get("/health")
 def health_check(request: Request) -> dict[str, object]:
     """Return service health, active LLM provider, and vector memory stats."""
+    import os
+
     client: Optional[BaseLLMClient] = getattr(request.app.state, "llm_client", None)
-    provider = client.provider_name if client else create_llm_client().provider_name
+    resolved = client or create_llm_client()
+    provider = resolved.provider_name
+    base_url = (os.getenv("OPENAI_BASE_URL") or "").lower()
+    if provider == "openai" and "groq.com" in base_url:
+        provider = "groq"
+    elif provider == "openai" and "openrouter.ai" in base_url:
+        provider = "openrouter"
     memory: VectorMemory = request.app.state.memory
     return {
         "status": "ok",
         "provider": provider,
+        "model": getattr(resolved, "model", ""),
         "memory_chunks": memory.count(),
     }
 
@@ -100,6 +119,7 @@ async def create_task(
             task_id=task_id,
             user_task=record.user_task,
             provider=payload.provider,
+            api_key=payload.api_key,
         )
     )
     request.app.state.background_tasks.add(bg_task)

@@ -24,11 +24,11 @@ import {
 import { api } from "./api";
 
 const PIPELINE_STAGES = [
-  { key: "Supervisor", label: "Supervisor", subtitle: "Plans & delegates" },
-  { key: "Researcher", label: "Researcher", subtitle: "Web + RAG search" },
-  { key: "Analyst", label: "Analyst", subtitle: "Evaluates & compares" },
-  { key: "Writer", label: "Writer", subtitle: "Drafts Markdown" },
-  { key: "Reviewer", label: "Reviewer", subtitle: "Quality check" },
+  { key: "Supervisor", label: "Supervisor", subtitle: "Plans subtasks" },
+  { key: "Researcher", label: "Researcher", subtitle: "Web + RAG tools" },
+  { key: "Analyst", label: "Analyst", subtitle: "Compares & evaluates" },
+  { key: "Writer", label: "Writer", subtitle: "Crafts Markdown" },
+  { key: "Reviewer", label: "Reviewer", subtitle: "Quality gate" },
 ];
 
 const EXAMPLE_PROMPTS = [
@@ -67,35 +67,40 @@ function computeStageState(stageKey, activeTask) {
     }
   }
 
-  return { status: "idle", label: "Pending", durationMs: null, runs: 0 };
+  return { status: "idle", label: "Queued", durationMs: null, runs: 0 };
 }
 
 function StatusIcon({ status }) {
   if (status === "completed" || status === "done" || status === "success") {
-    return <CheckCircle2 size={15} aria-hidden="true" />;
+    return <CheckCircle2 size={14} aria-hidden="true" />;
   }
   if (status === "running" || status === "pending") {
-    return <Loader2 size={15} className="spin" aria-hidden="true" />;
+    return <Loader2 size={14} className="spin" aria-hidden="true" />;
   }
   if (status === "failed" || status === "error") {
-    return <AlertCircle size={15} aria-hidden="true" />;
+    return <AlertCircle size={14} aria-hidden="true" />;
   }
-  return <Clock size={15} aria-hidden="true" />;
+  return <Clock size={14} aria-hidden="true" />;
 }
 
 export default function App() {
-  const [health, setHealth] = useState({ status: "connecting", provider: "mock", memory_chunks: 0 });
+  const [health, setHealth] = useState({
+    status: "connecting",
+    provider: "mock",
+    model: "",
+    memory_chunks: 0,
+  });
   const [tasks, setTasks] = useState([]);
   const [activeTask, setActiveTask] = useState(null);
   const [promptInput, setPromptInput] = useState(EXAMPLE_PROMPTS[0]);
   const [provider, setProvider] = useState("");
+  const [apiKey, setApiKey] = useState("");
   const [activeTab, setActiveTab] = useState("report");
   const [submitting, setSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [errorBanner, setErrorBanner] = useState("");
   const [liveStatusMsg, setLiveStatusMsg] = useState("");
 
-  // Knowledge RAG Modal state
   const dialogRef = useRef(null);
   const [docTitle, setDocTitle] = useState("");
   const [docContent, setDocContent] = useState("");
@@ -105,6 +110,8 @@ export default function App() {
 
   const taskInputId = useId();
   const providerSelectId = useId();
+  const apiKeyInputId = useId();
+  const progressBarId = useId();
   const docTitleId = useId();
   const docContentId = useId();
   const memSearchId = useId();
@@ -124,7 +131,6 @@ export default function App() {
     refreshHealthAndTasks();
   }, [refreshHealthAndTasks]);
 
-  // Poll active task while running or pending
   useEffect(() => {
     if (!activeTask || !["pending", "running"].includes(activeTask.status)) {
       return undefined;
@@ -144,7 +150,7 @@ export default function App() {
       } catch (err) {
         setErrorBanner(err.message);
       }
-    }, 800);
+    }, 750);
 
     return () => clearInterval(interval);
   }, [activeTask, refreshHealthAndTasks]);
@@ -169,7 +175,7 @@ export default function App() {
     setErrorBanner("");
     setActiveTab("report");
     try {
-      const created = await api.createTask(cleaned, provider || null);
+      const created = await api.createTask(cleaned, provider || null, apiKey.trim() || null);
       setActiveTask(created);
       setLiveStatusMsg("Started multi-agent orchestration workflow.");
       await refreshHealthAndTasks();
@@ -241,29 +247,56 @@ export default function App() {
     [activeTask]
   );
 
+  const progressMetrics = useMemo(() => {
+    if (!activeTask) {
+      return { percent: 0, activeLabel: "Idle · Ready to orchestrate" };
+    }
+    if (activeTask.status === "completed") {
+      return { percent: 100, activeLabel: "Complete · All 5 stages verified" };
+    }
+    if (activeTask.status === "failed") {
+      return { percent: 100, activeLabel: "Stopped · Check error details" };
+    }
+    const doneCount = stageStates.filter((s) => s.status === "done").length;
+    const runningStage = stageStates.find((s) => s.status === "running");
+    const percent = Math.max(8, Math.min(95, Math.round((doneCount / PIPELINE_STAGES.length) * 100 + 8)));
+    const activeLabel = runningStage
+      ? `${runningStage.label} in progress · ${runningStage.subtitle}`
+      : "Initializing agent team...";
+    return { percent, activeLabel };
+  }, [activeTask, stageStates]);
+
   const isRunning = activeTask && ["pending", "running"].includes(activeTask.status);
 
   return (
     <div className="app-shell">
+      {/* Full Blurred Liquid Glass Ambient Backdrop (2 aesthetic bases + 3 accent orbs) */}
+      <div className="ambient-backdrop" aria-hidden="true">
+        <div className="mesh-orb orb-cyan" />
+        <div className="mesh-orb orb-violet" />
+        <div className="mesh-orb orb-coral" />
+        <div className="mesh-grain" />
+      </div>
+
       <a href="#main-workspace" className="skip-link visually-hidden">
         Skip to workspace
       </a>
 
-      <header className="topbar">
+      <header className="topbar glass-float">
         <div className="brand">
           <div className="brand-badge" aria-hidden="true">
-            <Bot size={18} />
+            <Bot size={19} />
           </div>
           <div>
             <h1>AgentFlow AI</h1>
-            <p className="brand-sub">Multi-Agent Orchestration Studio</p>
+            <p className="brand-sub">Liquid Multi-Agent Orchestration Studio</p>
           </div>
         </div>
 
         <div className="topbar-actions">
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn glass-pill-btn"
             onClick={() => {
               setActiveTask(null);
               setPromptInput("");
@@ -275,18 +308,18 @@ export default function App() {
 
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn glass-pill-btn"
             onClick={() => dialogRef.current?.showModal()}
           >
             <BookPlus size={15} aria-hidden="true" />
-            <span>RAG Memory ({health.memory_chunks ?? 0})</span>
+            <span>RAG Memory · {health.memory_chunks ?? 0}</span>
           </button>
 
           <div className={`status-pill status-${health.status === "ok" ? "ok" : "warn"}`}>
             <span className="dot" aria-hidden="true" />
             <span>
               {health.status === "ok"
-                ? `API Ready · ${health.provider}`
+                ? `Live · ${health.provider}${health.model ? ` (${health.model})` : ""}`
                 : "Backend Offline"}
             </span>
           </div>
@@ -294,15 +327,15 @@ export default function App() {
       </header>
 
       <div className="workspace-grid">
-        <aside className="sidebar" aria-label="Task History">
+        <aside className="sidebar glass-float" aria-label="Task History">
           <div className="sidebar-head">
-            <h2>Task History</h2>
+            <h2>Runs</h2>
             <span className="count-badge">{tasks.length}</span>
           </div>
 
           <nav aria-label="Saved agent runs" className="history-list">
             {tasks.length === 0 ? (
-              <p className="empty-hint">No saved runs yet. Submit a task to start.</p>
+              <p className="empty-hint">No runs yet. Launch your first workflow.</p>
             ) : (
               tasks.map((item) => {
                 const isSelected = activeTask?.id === item.id;
@@ -348,33 +381,59 @@ export default function App() {
           </div>
 
           {errorBanner && (
-            <div role="alert" className="alert-banner">
+            <div role="alert" className="alert-banner glass-float">
               <AlertCircle size={16} aria-hidden="true" />
               <span>{errorBanner}</span>
             </div>
           )}
 
-          <section className="card composer-card">
+          {health.status === "ok" && health.provider === "mock" && !apiKey.trim() && (
+            <div className="info-banner glass-float">
+              <Sparkles size={16} aria-hidden="true" />
+              <span>
+                <strong>Demo Mode active:</strong> Add an API key in <code>backend/.env</code> or select
+                a provider below to run live models.
+              </span>
+            </div>
+          )}
+
+          <section className="glass-card composer-card">
             <form onSubmit={handleRunTask}>
               <div className="composer-top">
                 <label htmlFor={taskInputId} className="field-label">
-                  Submit a Multi-Agent Task
+                  Orchestrate a New Task
                 </label>
                 <div className="provider-group">
                   <label htmlFor={providerSelectId} className="provider-label">
-                    Provider
+                    Engine
                   </label>
                   <select
                     id={providerSelectId}
                     value={provider}
                     onChange={(e) => setProvider(e.target.value)}
-                    className="select-input"
+                    className="glass-input select-input"
                   >
                     <option value="">Auto ({health.provider})</option>
+                    <option value="openai">Groq / OpenAI-compatible</option>
                     <option value="gemini">Gemini</option>
-                    <option value="openai">OpenAI-compatible</option>
                     <option value="mock">Mock (Offline)</option>
                   </select>
+                  {(provider === "gemini" || provider === "openai") && (
+                    <>
+                      <label htmlFor={apiKeyInputId} className="visually-hidden">
+                        API Key (optional)
+                      </label>
+                      <input
+                        id={apiKeyInputId}
+                        type="password"
+                        value={apiKey}
+                        onChange={(e) => setApiKey(e.target.value)}
+                        placeholder={`Optional ${provider} API key override`}
+                        className="glass-input key-input"
+                        autoComplete="off"
+                      />
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -383,10 +442,10 @@ export default function App() {
                 rows={3}
                 value={promptInput}
                 onChange={(e) => setPromptInput(e.target.value)}
-                placeholder="Describe a research, comparison, or planning task for the agent team..."
+                placeholder="Ask the agent team to research, compare, plan, or synthesize a structured report..."
                 required
                 minLength={3}
-                className="task-textarea"
+                className="glass-input task-textarea"
               />
 
               <div className="composer-footer">
@@ -399,24 +458,24 @@ export default function App() {
                       onClick={() => setPromptInput(example)}
                     >
                       <Sparkles size={12} aria-hidden="true" />
-                      <span>Example {idx + 1}</span>
+                      <span>Prompt {idx + 1}</span>
                     </button>
                   ))}
                 </div>
 
                 <button
                   type="submit"
-                  className="btn btn-primary"
+                  className="btn btn-glow"
                   disabled={submitting || isRunning || promptInput.trim().length < 3}
                 >
                   {isRunning ? (
                     <>
                       <Loader2 size={16} className="spin" aria-hidden="true" />
-                      <span>Agents Running...</span>
+                      <span>Orchestrating...</span>
                     </>
                   ) : (
                     <>
-                      <span>Run Agents</span>
+                      <span>Launch Agents</span>
                       <ArrowRight size={16} aria-hidden="true" />
                     </>
                   )}
@@ -425,19 +484,43 @@ export default function App() {
             </form>
           </section>
 
-          <section className="pipeline-section" aria-label="Live Agent Pipeline">
-            <div className="section-head">
-              <h2>Live Pipeline</h2>
-              {activeTask && (
-                <span className={`pill-tag badge-${activeTask.status}`}>
-                  <StatusIcon status={activeTask.status} />
-                  <span>
-                    {activeTask.status.toUpperCase()}
-                    {activeTask.revisions > 0 ? ` · ${activeTask.revisions} revision(s)` : ""}
-                  </span>
-                </span>
-              )}
+          {/* 3D Loader + Glowing Gradient Progress Bar + Floating Pipeline */}
+          <section className="glass-card pipeline-panel" aria-label="Live Agent Pipeline">
+            <div className="progress-hero">
+              <div className="progress-hero-left">
+                <div className={`cube-stage ${isRunning ? "is-active" : ""}`} aria-hidden="true">
+                  <div className="cube-3d">
+                    <span className="face front" />
+                    <span className="face back" />
+                    <span className="face right" />
+                    <span className="face left" />
+                    <span className="face top" />
+                    <span className="face bottom" />
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor={progressBarId} className="progress-title">
+                    {progressMetrics.activeLabel}
+                  </label>
+                  <p className="progress-sub">
+                    {activeTask
+                      ? `${activeTask.logs?.length || 0} agent step(s) executed · ${activeTask.revisions || 0} revision(s)`
+                      : "Supervisor, parallel Researchers, Analyst, Writer & Reviewer standing by"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="progress-percent" aria-hidden="true">
+                {progressMetrics.percent}%
+              </div>
             </div>
+
+            <progress
+              id={progressBarId}
+              className="liquid-progress"
+              max={100}
+              value={progressMetrics.percent}
+            />
 
             <div className="pipeline-grid">
               {stageStates.map((stage, index) => (
@@ -453,19 +536,19 @@ export default function App() {
                     <p className="stage-sub">{stage.subtitle}</p>
                     <p className="stage-meta">
                       {stage.durationMs !== null
-                        ? `${stage.durationMs.toFixed(1)} ms${stage.runs > 1 ? ` (${stage.runs}x)` : ""}`
+                        ? `${stage.durationMs.toFixed(0)} ms${stage.runs > 1 ? ` · ${stage.runs}x` : ""}`
                         : "Waiting"}
                     </p>
                   </div>
                   {index < stageStates.length - 1 && (
-                    <ArrowRight size={16} className="stage-arrow" aria-hidden="true" />
+                    <ArrowRight size={14} className="stage-arrow" aria-hidden="true" />
                   )}
                 </div>
               ))}
             </div>
           </section>
 
-          <section className="card output-card">
+          <section className="glass-card output-card">
             <div className="output-header">
               <div role="tablist" aria-label="Workflow output views" className="tabs">
                 <button
@@ -486,7 +569,7 @@ export default function App() {
                   onClick={() => setActiveTab("logs")}
                 >
                   <Terminal size={15} aria-hidden="true" />
-                  <span>Agent Logs ({activeTask?.logs?.length || 0})</span>
+                  <span>Agent Logs · {activeTask?.logs?.length || 0}</span>
                 </button>
                 <button
                   type="button"
@@ -502,13 +585,13 @@ export default function App() {
 
               {activeTab === "report" && activeTask?.final_report && (
                 <div className="report-actions">
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopyReport}>
+                  <button type="button" className="btn glass-pill-btn btn-sm" onClick={handleCopyReport}>
                     {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
                     <span>{copied ? "Copied" : "Copy"}</span>
                   </button>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={handleDownloadReport}>
+                  <button type="button" className="btn glass-pill-btn btn-sm" onClick={handleDownloadReport}>
                     <Download size={14} aria-hidden="true" />
-                    <span>Download .md</span>
+                    <span>Export .md</span>
                   </button>
                 </div>
               )}
@@ -517,11 +600,13 @@ export default function App() {
             <div role="tabpanel" className="tab-panel">
               {!activeTask ? (
                 <div className="empty-state">
-                  <Bot size={32} aria-hidden="true" />
+                  <div className="empty-orb" aria-hidden="true">
+                    <Bot size={28} />
+                  </div>
                   <h3>Ready to Orchestrate</h3>
                   <p>
-                    Submit a task above or pick a saved run from the sidebar. Five specialized agents
-                    will plan, research, analyze, write, and review your report.
+                    Launch a prompt above or select any past run on the left. Five specialized agents
+                    collaborate, verify facts, and deliver a clean Markdown report.
                   </p>
                 </div>
               ) : activeTab === "report" ? (
@@ -537,7 +622,19 @@ export default function App() {
                     <span>{activeTask.error || "Task failed."}</span>
                   </div>
                 ) : (
-                  <p className="muted-msg">Generating report... Watch the pipeline stages above.</p>
+                  <div className="generating-state">
+                    <div className="cube-stage is-active" aria-hidden="true">
+                      <div className="cube-3d">
+                        <span className="face front" />
+                        <span className="face back" />
+                        <span className="face right" />
+                        <span className="face left" />
+                        <span className="face top" />
+                        <span className="face bottom" />
+                      </div>
+                    </div>
+                    <p>Agents are collaborating and synthesizing your report...</p>
+                  </div>
                 )
               ) : activeTab === "logs" ? (
                 <div className="logs-list">
@@ -559,7 +656,7 @@ export default function App() {
                             )}
                             <span className={`pill-tag badge-${log.status}`}>
                               <StatusIcon status={log.status} />
-                              <span>{log.duration_ms.toFixed(1)} ms</span>
+                              <span>{log.duration_ms.toFixed(0)} ms</span>
                             </span>
                           </div>
                         </div>
@@ -610,7 +707,7 @@ export default function App() {
           </div>
           <button
             type="button"
-            className="btn btn-secondary btn-sm"
+            className="btn glass-pill-btn btn-sm"
             onClick={() => dialogRef.current?.close()}
           >
             Close
@@ -630,7 +727,7 @@ export default function App() {
               onChange={(e) => setDocTitle(e.target.value)}
               placeholder="e.g., Internal AI Architecture Notes"
               required
-              className="text-input"
+              className="glass-input text-input"
             />
             <label htmlFor={docContentId} className="field-label">
               Content
@@ -643,9 +740,9 @@ export default function App() {
               placeholder="Paste notes, specs, or reference facts for ResearcherAgent..."
               required
               minLength={10}
-              className="task-textarea"
+              className="glass-input task-textarea"
             />
-            <button type="submit" className="btn btn-primary">
+            <button type="submit" className="btn btn-glow">
               Save to ChromaDB
             </button>
             {docNotice && <p className="notice-text">{docNotice}</p>}
@@ -665,9 +762,9 @@ export default function App() {
                 value={memoryQuery}
                 onChange={(e) => setMemoryQuery(e.target.value)}
                 placeholder="Query stored documents..."
-                className="text-input"
+                className="glass-input text-input"
               />
-              <button type="submit" className="btn btn-secondary">
+              <button type="submit" className="btn glass-pill-btn">
                 <Search size={14} aria-hidden="true" />
                 <span>Search</span>
               </button>

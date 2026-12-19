@@ -49,3 +49,14 @@ async def test_retry_async_recovers_after_transient_failure() -> None:
     result = await retry_async(flaky_call, max_retries=2, base_delay=0.01)
     assert result == "ok"
     assert attempts["count"] == 2
+
+
+@pytest.mark.asyncio
+async def test_mock_llm_client_varies_output_by_question() -> None:
+    client = MockLLMClient()
+    res_a = await client.generate("Report Topic: Quantum Computing", system_instruction="You are a writer.")
+    res_b = await client.generate("Report Topic: FastAPI Caching", system_instruction="You are a writer.")
+
+    assert "Quantum Computing" in res_a.text
+    assert "FastAPI Caching" in res_b.text
+    assert res_a.text != res_b.text

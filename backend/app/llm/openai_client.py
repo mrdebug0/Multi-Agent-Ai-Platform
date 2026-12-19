@@ -1,4 +1,5 @@
 import os
+import re
 from typing import Optional, TypeVar
 
 from openai import AsyncOpenAI
@@ -9,8 +10,24 @@ from app.llm.base import BaseLLMClient, LLMError, LLMResponse, retry_async
 T = TypeVar("T", bound=BaseModel)
 
 
+def _strip_json_fences(raw: str) -> str:
+    cleaned = raw.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    return cleaned.strip()
+
+
+def _extract_json_object(raw: str) -> str:
+    cleaned = _strip_json_fences(raw)
+    if cleaned.startswith("{"):
+        return cleaned
+    match = re.search(r"\{.*\}", cleaned, re.DOTALL)
+    return match.group(0) if match else cleaned
+
+
 class OpenAILLMClient(BaseLLMClient):
-    """OpenAI-compatible client (supports OpenAI, Groq, OpenRouter, or local servers)."""
+    """OpenAI-compatible client (supports OpenAI, Groq, OpenRouter, or local Ollama)."""
 
     provider_name = "openai"
 
@@ -21,7 +38,7 @@ class OpenAILLMClient(BaseLLMClient):
         base_url: Optional[str] = None,
         max_retries: int = 2,
     ) -> None:
-        resolved_key = api_key or os.getenv("OPENAI_API_KEY")
+        resolved_key = (api_key or os.getenv("OPENAI_API_KEY") or "").strip()
         if not resolved_key:
             raise LLMError("OPENAI_API_KEY is not set.")
         self.client = AsyncOpenAI(
@@ -57,20 +74,35 @@ class OpenAILLMClient(BaseLLMClient):
         system_instruction: str = "",
         temperature: float = 0.1,
     ) -> T:
+        field_hints = ", ".join(
+            f'"{name}": <{info.annotation.__name__ if hasattr(info.annotation, "__name__") else "value"}>'
+            for name, info in response_model.model_fields.items()
+        )
         schema_prompt = (
-            f"{prompt}\n\nRespond ONLY with valid JSON matching this JSON schema:\n"
-            f"{response_model.model_json_schema()}"
+            f"{prompt}\n\n"
+            f"Respond ONLY with a valid JSON object (NOT the schema definition) containing these fields: "
+            f"{{{field_hints}}}.\n"
+            f"Reference JSON schema:\n{response_model.model_json_schema()}"
         )
         messages = self._build_messages(schema_prompt, system_instruction)
 
         async def _call() -> T:
-            response = await self.client.chat.completions.create(
-                model=self.model,
-                messages=messages,
-                temperature=temperature,
-                response_format={"type": "json_object"},
-            )
-            raw_json = response.choices[0].message.content or "{}"
+            try:
+                response = await self.client.chat.completions.create(
+                    model=self.model,
+                    messages=messages,
+                    temperature=temperature,
+                    response_format={"type": "json_object"},
+                )
+            except Exception as exc:  # noqa: BLE001
+                if "response_format" not in str(exc).lower() and "400" not in str(exc):
+                    raise
+                response = await self.client.chat.completions.create(
+                    model=self.model,
+                    messages=messages,
+                    temperature=temperature,
+                )
+            raw_json = _extract_json_object(response.choices[0].message.content or "{}")
             return response_model.model_validate_json(raw_json)
 
         return await retry_async(_call, max_retries=self.max_retries)

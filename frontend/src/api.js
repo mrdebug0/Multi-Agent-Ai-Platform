@@ -30,10 +30,14 @@ export const api = {
   health: () => request("/api/health"),
   listTasks: () => request("/api/tasks"),
   getTask: (taskId) => request(`/api/tasks/${taskId}`),
-  createTask: (task, provider = null) =>
+  createTask: (task, provider = null, apiKey = null) =>
     request("/api/tasks", {
       method: "POST",
-      body: JSON.stringify({ task, provider: provider || null }),
+      body: JSON.stringify({
+        task,
+        provider: provider || null,
+        api_key: apiKey || null,
+      }),
     }),
   deleteTask: (taskId) =>
     request(`/api/tasks/${taskId}`, {

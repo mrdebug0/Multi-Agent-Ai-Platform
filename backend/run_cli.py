@@ -10,6 +10,7 @@ from app.tools import CalculatorTool, FileReaderTool, ToolRegistry, WebSearchToo
 
 
 async def main() -> None:
+    load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env")
     load_dotenv()
     task = (
         " ".join(sys.argv[1:]).strip()

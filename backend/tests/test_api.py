@@ -72,3 +72,29 @@ async def test_api_end_to_end_task_and_memory_flow(tmp_path: Path) -> None:
         deleted = await client.delete(f"/api/tasks/{task_id}")
         assert deleted.status_code == 204
         assert (await client.get(f"/api/tasks/{task_id}")).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_api_missing_provider_key_fails_cleanly(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    memory = VectorMemory(persist_dir=None, collection_name="api_fail_mem", embedding_mode="local")
+    app = create_app(
+        database_url=f"sqlite:///{(tmp_path / 'api_fail.db').as_posix()}",
+        memory=memory,
+    )
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        res = await client.post("/api/tasks", json={"task": "Test missing key", "provider": "gemini"})
+        assert res.status_code == 202
+        task_id = res.json()["id"]
+
+        for _ in range(30):
+            detail = await client.get(f"/api/tasks/{task_id}")
+            if detail.json()["status"] in {"completed", "failed"}:
+                break
+            await asyncio.sleep(0.05)
+
+        data = detail.json()
+        assert data["status"] == "failed"
+        assert "GEMINI_API_KEY" in data["error"]

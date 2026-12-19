@@ -12,6 +12,10 @@ class TaskCreateRequest(BaseModel):
         default=None,
         description="Optional LLM provider override: 'gemini', 'openai', or 'mock'.",
     )
+    api_key: Optional[str] = Field(
+        default=None,
+        description="Optional per-request API key (used in memory only, never persisted).",
+    )
 
 
 class AgentLogResponse(BaseModel):
