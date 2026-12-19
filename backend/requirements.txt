@@ -1,0 +1,18 @@
+# Phase 1: AI Engine (Agents, LLM Client, Tools, Orchestration)
+pydantic>=2.10.0
+python-dotenv>=1.0.1
+google-genai>=3.8.0
+openai>=1.60.0
+httpx>=0.28.0
+ddgs>=7.0.0
+
+# Phase 2: Backend API, Database & Memory (RAG)
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+sqlalchemy>=2.0.36
+chromadb>=0.6.0
+python-multipart>=0.0.18
+
+# Testing
+pytest>=8.3.0
+pytest-asyncio>=0.24.0

@@ -1,34 +1,19 @@
 # AgentFlow AI — Multi-Agent AI Orchestration Platform
 
-A step-by-step AI engineering project where specialized AI agents collaborate, delegate tasks, use tools, share memory, and produce structured outputs.
+A step-by-step AI engineering platform where specialized AI agents (`Supervisor`, `Researcher`, `Analyst`, `Writer`, `Reviewer`) collaborate, use safe tools, share state, and deliver structured reports.
 
-## Project Structure (Incremental)
+## Current Progress (3-Phase Plan)
 
-```text
-.
-├── backend/
-│   ├── app/
-│   │   ├── __init__.py
-│   │   └── agents/
-│   │       └── __init__.py
-│   ├── tests/
-│   │   └── __init__.py
-│   ├── .env.example
-│   └── requirements.txt
-├── docs/
-│   └── learning-notes.md
-├── .gitignore
-└── README.md
+- [x] **Phase 1 — AI Engine:** Multi-provider LLM client (`Gemini` / `OpenAI` / `Mock`), safe tools (`web_search`, `calculator`, `file_reader`), 5 specialized agents, and async `Orchestrator` with parallel research, shared state, and bounded `Reviewer` revision loop (`15/15` `pytest` passing).
+- [ ] **Phase 2 — API & Memory:** FastAPI REST backend, SQLAlchemy persistence, and ChromaDB RAG memory.
+- [ ] **Phase 3 — UI & Ship:** Dark-mode React dashboard with live pipeline status, report viewer, Docker, and final polish.
+
+## Quick Start (Phase 1 CLI)
+
+```powershell
+# Optional: copy backend\.env.example to backend\.env and add GEMINI_API_KEY or OPENAI_API_KEY
+# Without any API key, it automatically runs with MockLLMClient for offline testing.
+cd backend
+..\.venv\Scripts\python.exe run_cli.py "Compare custom Python agents vs LangGraph"
+..\.venv\Scripts\python.exe -m pytest -v
 ```
-
-## Learning Progress
-
-- [ ] **Milestone 1:** Python agent simulation (OOP, typing, Pydantic, async, error handling)
-- [ ] **Milestone 2:** Reusable multi-provider LLM client
-- [ ] **Milestone 3:** Four independent agents (Researcher, Analyst, Writer, Reviewer)
-- [ ] **Milestone 4:** Custom multi-agent orchestration engine
-- [ ] **Milestone 5:** Tool calling & restricted execution
-- [ ] **Milestone 6:** Memory, RAG & ChromaDB
-- [ ] **Milestone 7:** LangGraph & production FastAPI/PostgreSQL backend
-- [ ] **Milestone 8:** React frontend, Docker & portfolio deployment
-# Multi-Agent-Ai-Platform
