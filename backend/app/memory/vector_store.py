@@ -45,6 +45,13 @@ class LocalTokenEmbeddingFunction(EmbeddingFunction[Documents]):
     def name() -> str:
         return "agentflow_local_token_hash"
 
+    def get_config(self) -> dict[str, Any]:
+        return {"dims": self.dims}
+
+    @classmethod
+    def build_from_config(cls, config: dict[str, Any]) -> "LocalTokenEmbeddingFunction":
+        return cls(dims=int(config.get("dims", 256)))
+
     def _embed_one(self, text: str) -> list[float]:
         vec = [0.0] * self.dims
         words = re.findall(r"[a-z0-9]+", text.lower())
@@ -81,6 +88,14 @@ class GeminiEmbeddingFunction(EmbeddingFunction[Documents]):
     @staticmethod
     def name() -> str:
         return "agentflow_gemini_embedding"
+
+    def get_config(self) -> dict[str, Any]:
+        return {"model": self.model}
+
+    @classmethod
+    def build_from_config(cls, config: dict[str, Any]) -> "GeminiEmbeddingFunction":
+        api_key = os.getenv("GEMINI_API_KEY", "")
+        return cls(api_key=api_key, model=str(config.get("model", "gemini-embedding-001")))
 
 
 class VectorMemory:

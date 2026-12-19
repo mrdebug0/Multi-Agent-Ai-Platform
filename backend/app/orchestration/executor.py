@@ -45,9 +45,14 @@ class Orchestrator:
         self,
         user_task: str,
         on_update: Optional[StateCallback] = None,
+        task_id: Optional[str] = None,
     ) -> WorkflowState:
         """Execute the full multi-agent pipeline and return the final WorkflowState."""
-        state = WorkflowState(user_task=user_task, status=TaskStatus.RUNNING)
+        state = WorkflowState(
+            user_task=user_task,
+            status=TaskStatus.RUNNING,
+            **({"task_id": task_id} if task_id else {}),
+        )
         await self._notify(on_update, state)
 
         try:

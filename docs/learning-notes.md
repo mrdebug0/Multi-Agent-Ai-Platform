@@ -3,32 +3,28 @@
 ---
 
 ## Phase 1: Agent Core & Orchestration (Python Brain) — COMPLETE
-**Summary:** Built the multi-agent engine in pure Python with a multi-provider LLM client, safe tools, and an async Supervisor/Reviewer orchestration loop.
+- **LLM Client (`backend/app/llm/`):** `BaseLLMClient`, `GeminiLLMClient`, `OpenAILLMClient`, `MockLLMClient`, `retry_async`, `create_llm_client`.
+- **Safe Tools (`backend/app/tools/`):** `ToolRegistry`, `CalculatorTool` (AST), `FileReaderTool` (sandboxed), `WebSearchTool` (`ddgs`), `MemorySearchTool` (RAG).
+- **Agents & Orchestrator (`backend/app/agents/`, `backend/app/orchestration/`):** `BaseAgent`, `SupervisorAgent`, `ResearcherAgent`, `AnalystAgent`, `WriterAgent`, `ReviewerAgent`, `WorkflowState`, `Orchestrator`.
+
+---
+
+## Phase 2: Backend API, Database & Memory (RAG) — COMPLETE
+- **Database (`backend/app/database/`):** `TaskRecord`, `AgentLogRecord`, `TaskRepository.sync_state()`.
+- **ChromaDB RAG (`backend/app/memory/`):** `chunk_text()`, `VectorMemory`, `MemorySearchTool`.
+- **FastAPI (`backend/app/api/routes.py`, `backend/app/main.py`):** Background workflow execution + `/api/tasks` + `/api/memory/*` + `/api/health`.
+
+---
+
+## Phase 3: Frontend UI, Testing & Shipping — COMPLETE
+**Summary:** Built the accessible dark-mode React dashboard, Docker configuration, and complete documentation.
 
 ### What Was Built
-- **LLM Client (`backend/app/llm/`):**
-  - `BaseLLMClient` + `retry_async` backoff in `base.py`
-  - `GeminiLLMClient` (`google-genai` Interactions API + `gemini-4-hydrogen` + JSON schema structured output)
-  - `OpenAILLMClient` (OpenAI-compatible `AsyncOpenAI`)
-  - `MockLLMClient` (zero-key offline mode & tests)
-  - `create_llm_client()` factory auto-detecting available env keys
-- **Safe Tools (`backend/app/tools/`):**
-  - `ToolRegistry` (validates tool names, enforces 15s timeout, catches exceptions safely)
-  - `CalculatorTool` (AST-based safe math evaluation — no `eval()`)
-  - `FileReaderTool` (path-traversal protection via `is_relative_to`)
-  - `WebSearchTool` (DuckDuckGo via `ddgs`)
-- **Agents (`backend/app/agents/`):**
-  - `BaseAgent` (abstract async contract + sync wrapper), `SupervisorAgent` (`TaskPlan`), `ResearcherAgent`, `AnalystAgent`, `WriterAgent`, `ReviewerAgent` (`ReviewDecision`)
-- **Orchestrator (`backend/app/orchestration/`):**
-  - `WorkflowState` & `AgentLogEntry` in `state.py`
-  - `Orchestrator.run()` in `executor.py`: `Supervisor` → parallel `Researcher`s (`asyncio.gather`) → `Analyst` → bounded `Writer ↔ Reviewer` loop (`max_revisions=2`)
-
----
-
-## Phase 2: Backend API, Database & Memory (RAG)
-**Summary:** Wrap the Python engine inside a FastAPI server that runs tasks in the background, saves history to a database, and adds ChromaDB vector memory.
-
----
-
-## Phase 3: Frontend UI, Testing & Shipping
-**Summary:** Build the dark-mode React dashboard with live pipeline status, report viewer + download, Docker setup, and final portfolio polish.
+- **React Dashboard (`frontend/src/App.jsx`, `index.css`, `api.js`):**
+  - Left task history sidebar with delete and one-click task reload.
+  - Task composer with provider override (`Auto`, `Gemini`, `OpenAI`, `Mock`) and example prompts.
+  - Live 5-stage pipeline stepper (`Supervisor` → `Researcher` → `Analyst` → `Writer` → `Reviewer`) polling background progress every 800 ms.
+  - Accessible output tabs (`Final Report` with `react-markdown` + Copy/Download `.md`, `Agent Logs` with timing & tools, `Plan & Analysis`).
+  - Native `<dialog>` for ChromaDB RAG document upload and semantic search testing.
+- **Deployment (`backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `docker-compose.yml`):**
+  - Production multi-stage frontend build served by Nginx with `/api/` reverse proxy to FastAPI.

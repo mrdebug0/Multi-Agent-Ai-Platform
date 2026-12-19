@@ -17,6 +17,14 @@ htmlcov/
 .env
 .env.local
 
+# Local runtime databases & vector store
+*.db
+chroma_db/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
 # IDE / OS
 .vscode/
 .idea/
