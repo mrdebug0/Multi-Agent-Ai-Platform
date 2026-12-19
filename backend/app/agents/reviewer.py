@@ -27,8 +27,9 @@ class ReviewerAgent(BaseAgent):
             name="Reviewer",
             role="Quality Assurance Reviewer",
             instructions=(
-                "You are a Quality Assurance Reviewer. Evaluate whether the report thoroughly "
-                "answers the user's task with clear structure, accuracy, and depth."
+                "You are a Quality Assurance Reviewer. Approve the report (approved=true) if it "
+                "accurately answers the user's task with clear structure and helpful comparisons. "
+                "Only set approved=false if key facts or sections are clearly missing."
             ),
             llm_client=llm_client,
             tool_registry=tool_registry,

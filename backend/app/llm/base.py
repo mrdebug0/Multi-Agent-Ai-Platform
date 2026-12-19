@@ -1,4 +1,5 @@
 import asyncio
+import re
 from abc import ABC, abstractmethod
 from typing import Any, Awaitable, Callable, Optional, TypeVar
 
@@ -34,7 +35,13 @@ async def retry_async(
             last_error = exc
             if attempt == max_retries:
                 break
-            await asyncio.sleep(base_delay * (2**attempt))
+            delay = base_delay * (2**attempt)
+            err_lower = str(exc).lower()
+            if "429" in err_lower or "rate" in err_lower:
+                retry_match = re.search(r"try again in\s+(\d+(?:\.\d+)?)s", err_lower)
+                hint_delay = float(retry_match.group(1)) + 1.0 if retry_match else 5.0 * (attempt + 1)
+                delay = max(delay, min(hint_delay, 25.0))
+            await asyncio.sleep(delay)
     raise LLMError(f"LLM call failed after {max_retries + 1} attempts: {last_error}") from last_error
 
 

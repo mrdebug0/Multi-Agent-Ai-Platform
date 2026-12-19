@@ -84,7 +84,7 @@ class Orchestrator:
             if not successful_research:
                 raise RuntimeError("All research subtasks failed; cannot continue pipeline.")
 
-            state.research_findings = "\n\n".join(successful_research)
+            state.research_findings = "\n\n".join(successful_research)[:3000]
 
             # 3. Analyst evaluates combined research
             analysis_output = await self._run_agent(
@@ -93,10 +93,13 @@ class Orchestrator:
                 state,
                 on_update,
             )
-            state.analysis = analysis_output.content
+            state.analysis = analysis_output.content[:2000]
 
             # 4. Writer <-> Reviewer bounded quality loop
-            combined_context = f"## Research\n{state.research_findings}\n\n## Analysis\n{state.analysis}"
+            combined_context = (
+                f"## Research\n{state.research_findings[:1800]}\n\n"
+                f"## Analysis\n{state.analysis[:1800]}"
+            )
             feedback = ""
 
             for attempt in range(self.max_revisions + 1):

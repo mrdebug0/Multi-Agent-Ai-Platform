@@ -13,8 +13,8 @@ class TaskPlan(BaseModel):
     goal_summary: str = Field(description="Concise summary of the end goal.")
     subtasks: list[str] = Field(
         min_length=1,
-        max_length=4,
-        description="Focused research subtasks to investigate.",
+        max_length=2,
+        description="1 or 2 focused research subtasks to investigate.",
     )
 
 
@@ -30,7 +30,7 @@ class SupervisorAgent(BaseAgent):
             name="Supervisor",
             role="Orchestration Manager",
             instructions=(
-                "You are the Supervisor Agent. Break down the user's request into 1 to 3 "
+                "You are the Supervisor Agent. Break down the user's request into 1 or 2 "
                 "clear, non-overlapping research subtasks so specialists can solve it efficiently."
             ),
             llm_client=llm_client,
@@ -40,7 +40,7 @@ class SupervisorAgent(BaseAgent):
     async def execute_async(self, input_data: AgentInput) -> AgentOutput:
         prompt = (
             f"User Task: {input_data.task}\n\n"
-            "Create a concise goal summary and 1-3 focused research subtasks."
+            "Create a concise goal summary and 2 focused research subtasks."
         )
         plan = await self.llm_client.generate_structured(
             prompt=prompt,

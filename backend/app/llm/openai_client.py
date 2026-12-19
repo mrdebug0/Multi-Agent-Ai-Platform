@@ -36,7 +36,8 @@ class OpenAILLMClient(BaseLLMClient):
         api_key: Optional[str] = None,
         model: str = "gpt-4o-mini",
         base_url: Optional[str] = None,
-        max_retries: int = 2,
+        max_retries: int = 3,
+        max_tokens: int = 1200,
     ) -> None:
         resolved_key = (api_key or os.getenv("OPENAI_API_KEY") or "").strip()
         if not resolved_key:
@@ -44,9 +45,12 @@ class OpenAILLMClient(BaseLLMClient):
         self.client = AsyncOpenAI(
             api_key=resolved_key,
             base_url=base_url or os.getenv("OPENAI_BASE_URL") or None,
+            timeout=35.0,
+            max_retries=0,
         )
         self.model = model
         self.max_retries = max_retries
+        self.max_tokens = max_tokens
 
     async def generate(
         self,
@@ -61,6 +65,7 @@ class OpenAILLMClient(BaseLLMClient):
                 model=self.model,
                 messages=messages,
                 temperature=temperature,
+                max_tokens=self.max_tokens,
             )
             text = response.choices[0].message.content or ""
             return LLMResponse(text=text, model=self.model, provider=self.provider_name)
@@ -92,6 +97,7 @@ class OpenAILLMClient(BaseLLMClient):
                     model=self.model,
                     messages=messages,
                     temperature=temperature,
+                    max_tokens=500,
                     response_format={"type": "json_object"},
                 )
             except Exception as exc:  # noqa: BLE001
@@ -101,6 +107,7 @@ class OpenAILLMClient(BaseLLMClient):
                     model=self.model,
                     messages=messages,
                     temperature=temperature,
+                    max_tokens=500,
                 )
             raw_json = _extract_json_object(response.choices[0].message.content or "{}")
             return response_model.model_validate_json(raw_json)

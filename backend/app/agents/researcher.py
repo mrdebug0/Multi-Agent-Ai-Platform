@@ -46,7 +46,7 @@ class ResearcherAgent(BaseAgent):
             f"Research Task: {input_data.task}\n"
             f"Prior Context: {input_data.context or 'None'}"
             f"{tool_context}\n\n"
-            "Summarize the most relevant facts, trends, and key points clearly in bullet points."
+            "Summarize the most relevant facts, trends, and key points concisely (max 250 words) in bullet points."
         )
         response = await self.llm_client.generate(
             prompt=prompt,

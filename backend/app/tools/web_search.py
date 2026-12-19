@@ -12,8 +12,9 @@ class WebSearchTool(BaseTool):
     name = "web_search"
     description = "Search the web for recent facts, documentation, and comparisons."
 
-    def __init__(self, max_results: int = 4) -> None:
+    def __init__(self, max_results: int = 3, max_snippet_chars: int = 220) -> None:
         self.max_results = max_results
+        self.max_snippet_chars = max_snippet_chars
 
     async def run(self, query: str = "", **_: Any) -> ToolResult:
         cleaned = query.strip()
@@ -34,7 +35,7 @@ class WebSearchTool(BaseTool):
             )
 
         lines = [
-            f"- **{item.get('title', 'Untitled')}** ({item.get('href', '')})\n  {item.get('body', '')}"
+            f"- **{item.get('title', 'Untitled')}** ({item.get('href', '')})\n  {str(item.get('body', ''))[:self.max_snippet_chars]}"
             for item in results
         ]
         return ToolResult(tool_name=self.name, success=True, output="\n".join(lines))

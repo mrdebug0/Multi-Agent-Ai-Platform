@@ -17,8 +17,8 @@ class WriterAgent(BaseAgent):
             name="Writer",
             role="Technical Writer",
             instructions=(
-                "You are a Technical Writer. Produce a clear, structured Markdown report "
-                "with headings, bullet points, and comparison tables where helpful."
+                "You are a Technical Writer. Produce a complete, concise Markdown report "
+                "(350-550 words) with clear headings, bullet points, and a comparison table where helpful."
             ),
             llm_client=llm_client,
             tool_registry=tool_registry,
