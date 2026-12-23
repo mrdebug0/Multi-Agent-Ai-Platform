@@ -1,5 +1,15 @@
 # AgentFlow AI — Multi-Agent AI Orchestration Platform
 
+A Python-based multi-agent platform that coordinates specialized AI agents to research, analyze, write, and review task outputs. The workflow uses shared state, parallel execution, tool integration, and bounded reviewer feedback.
+
+<p>
+  <a href="https://github.com/mrdebug0/Multi-Agent-Ai-Platform">Source Code</a> ·
+  <a href="https://github.com/mrdebug0">GitHub Profile</a> ·
+  <a href="https://www.linkedin.com/in/prashant-menaria-43a7b4320/">LinkedIn</a>
+</p>
+
+---
+
 A production-structured **Multi-Agent AI Orchestration Platform** built step-by-step in Python, FastAPI, SQLAlchemy, ChromaDB, and React. Instead of relying on one prompt to do everything, AgentFlow AI coordinates five specialized agents through shared state, safe tool execution, and a bounded quality-review loop.
 
 ---
@@ -90,3 +100,13 @@ cd backend
 docker compose up --build
 ```
 Access the UI at `http://localhost:5173` and the API at `http://localhost:8000/docs`.
+
+
+---
+
+## Author
+
+**Prashant Menaria** · B.Tech Computer Science & Engineering (2027)
+
+- GitHub: https://github.com/mrdebug0
+- LinkedIn: https://www.linkedin.com/in/prashant-menaria-43a7b4320/
